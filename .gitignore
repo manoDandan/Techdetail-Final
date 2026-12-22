@@ -1,3 +1,5 @@
 .tools/
 __pycache__/
 *.pyc
+.claude/skills/
+skills-lock.json
