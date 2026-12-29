@@ -25,7 +25,7 @@
   const semMouse = matchMedia('(hover: none)');
   const lista = new Set();
   const porEl = new Map();
-  let motor = null, falhou = false, pedido = 0, anterior = 0, tocou = false, qualidade = 1, lentos = 0, quadros = 0;
+  let motor = null, falhou = false, pedido = 0, anterior = 0, tocou = false, qualidade = 1, tetoQ = 1, folgas = 0, subiu = false, rodizio = 0, calmaAte = 0, lentos = 0, quadros = 0;
 
   const limitar = (v, a, b) => Math.min(b, Math.max(a, v));
   addEventListener('pointermove', () => { tocou = true; }, { once: true, passive: true });
@@ -103,6 +103,9 @@
     c.salto += c.pulo * passo;
   }
 
+  function areaNaTela(r) {
+    return Math.max(0, Math.min(r.right, innerWidth) - Math.max(r.left, 0)) * Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0));
+  }
   function visivel(c, r) {
     if (r.width < 2 || r.height < 2 || r.bottom < -r.height * .2 || r.top > innerHeight + r.height * .2 ||
         r.right < -r.width * .2 || r.left > innerWidth + r.width * .2) return false;
@@ -116,23 +119,34 @@
     if (!TD.reduzido) medirRitmo(bruto);
     let ativo = !TD.reduzido;
     const retangulos = [...lista].map(c => [c, c.el.getBoundingClientRect()]);
+    const vez = [];
     for (const [c, r] of retangulos) {
       if (!c.el.isConnected || (!c.svg && !c.modelo)) continue;
       if (TD.reduzido ? !c.sujo : !visivel(c, r)) continue;
       animar(c, dt, r);
-      if (c.svg) pintarSvg(c); else motor.desenhar(c);
+      if (c.svg) pintarSvg(c); else if (TD.reduzido) motor.desenhar(c, r); else vez.push([c, r, areaNaTela(r)]);
       c.sujo = false;
     }
+    // O 3D pesa: por quadro, desenha a maior criatura da tela e reveza as outras.
+    vez.sort((p, q) => q[2] - p[2]);
+    vez.forEach(([c, r, area], i) => {
+      if (i && (area <= 0 && c.espera < 12 || i !== 1 + rodizio % (vez.length - 1))) { c.espera = (c.espera || 0) + 1; return; }
+      c.espera = 0; motor.desenhar(c, r);
+    });
+    rodizio++;
     if (ativo && lista.size) acordar();
   }
   function acordar() { if (!pedido && (motor || falhou)) pedido = requestAnimationFrame(quadro); }
 
-  // baixa a resolucao aos poucos se a maquina nao acompanhar
+  // Ajusta a resolucao ao ritmo da maquina: desce se ela engasga e volta a subir quando sobra folga.
+  // Engasgos do carregamento nao contam; se subir e engasgar de novo, fica no nivel que aguentou.
   function medirRitmo(s) {
-    if (s <= 0 || s > .25) return;
+    if (s <= 0 || s > .25 || performance.now() < calmaAte) return;
     quadros++; if (s > .0235) lentos++;
     if (quadros < 90) return;
-    if (lentos > 50 && qualidade > .55) qualidade -= .15;
+    if (lentos > 50 && qualidade > .65) { qualidade -= .15; if (subiu) tetoQ = qualidade; subiu = false; folgas = 0; }
+    else if (lentos < 6 && qualidade < tetoQ) { if (++folgas >= 3) { qualidade = Math.min(tetoQ, qualidade + .15); subiu = true; folgas = 0; } }
+    else folgas = 0;
     quadros = lentos = 0;
   }
 
@@ -533,22 +547,38 @@
 
     function medir(c) {
       const l = c.el.clientWidth * (1 + 2 * SOBRA), a = c.el.clientHeight * (1 + 2 * SOBRA);
-      const dpr = Math.min(Math.min(devicePixelRatio || 1, innerWidth < 760 ? 1.5 : 2) * qualidade, Math.sqrt(2e6 / (l * a)));
+      const cel = innerWidth < 760;
+      // um pouco acima de 1x, para o contorno sair liso tambem em monitor comum
+      const dpr = Math.min(limitar(devicePixelRatio || 1, 1.1, 2) * qualidade, Math.sqrt((cel ? 2.4e6 : 4.8e6) / (l * a)));
       const pl = Math.max(2, Math.round(l * dpr)), pa = Math.max(2, Math.round(a * dpr));
       if (c.canvas.width !== pl || c.canvas.height !== pa) { c.canvas.width = pl; c.canvas.height = pa; }
-      if (pl > bufL || pa > bufA) { bufL = Math.max(bufL, pl); bufA = Math.max(bufA, pa); renderer.setSize(bufL, bufA, false); }
       return [pl, pa];
     }
 
-    function desenhar(c) {
+    // Parte do canvas que aparece na tela, com folga para a rolagem: [x, y, largura, altura] em pixels.
+    // Sem retangulo, no quadro parado ou com a div girada por CSS, vale o canvas inteiro.
+    function recorte(c, r, l, a) {
+      const w = c.el.clientWidth, h = c.el.clientHeight;
+      if (!r || TD.reduzido || Math.abs(r.width / w - 1) > .02 || Math.abs(r.height / h - 1) > .02) return [0, 0, l, a];
+      const k = l / (w * (1 + 2 * SOBRA)), x = r.left - w * SOBRA, y = r.top - h * SOBRA, F = 160;
+      const x0 = Math.floor(limitar((-F - x) * k, 0, l)), x1 = Math.ceil(limitar((innerWidth + F - x) * k, 0, l));
+      const y0 = Math.floor(limitar((-F - y) * k, 0, a)), y1 = Math.ceil(limitar((innerHeight + F - y) * k, 0, a));
+      return [x0, y0, x1 - x0, y1 - y0];
+    }
+
+    function desenhar(c, r) {
       if (!c.modelo || c.el.clientWidth < 2 || c.el.clientHeight < 2 || renderer.getContext().isContextLost()) return;
       const [l, a] = medir(c);
       posar(c, l, a);
-      renderer.setViewport(0, 0, l, a); renderer.setScissor(0, 0, l, a);
+      const [x, y, w, h] = recorte(c, r, l, a);
+      if (w < 1 || h < 1) return;
+      // o buffer WebGL tem o tamanho da parte visivel, nao da criatura inteira
+      if (w > bufL || h > bufA) { bufL = Math.max(bufL, w); bufA = Math.max(bufA, h); renderer.setSize(bufL, bufA, false); }
+      camera.setViewOffset(l, a, x, y, w, h);
+      renderer.setViewport(0, 0, w, h); renderer.setScissor(0, 0, w, h);
       renderer.render(c.modelo.cena, camera);
-      c.ctx.clearRect(0, 0, l, a);
-      c.ctx.drawImage(fonte, 0, bufA - a, l, a, 0, 0, l, a);
-      if (!c.pronto) { c.pronto = true; c.el.classList.add('mascote-pronto'); if (c.svg) { c.svg.remove(); c.svg = null; } }
+      c.ctx.clearRect(x, y, w, h);
+      c.ctx.drawImage(fonte, 0, bufA - h, w, h, x, y, w, h);
     }
 
     async function preparar(c) {
@@ -562,7 +592,9 @@
       if (c.variante !== v) return;
       c.modelo = m;
       animar(c, 0, c.el.getBoundingClientRect());
-      desenhar(c); // o primeiro quadro nao depende de rAF
+      c.pronto = true; c.el.classList.add('mascote-pronto'); if (c.svg) { c.svg.remove(); c.svg = null; }
+      desenhar(c, c.el.getBoundingClientRect()); // o primeiro quadro nao depende de rAF
+      calmaAte = performance.now() + 2500; quadros = lentos = 0;
       acordar();
     }
     return { desenhar, preparar, renderer };
