@@ -15,15 +15,21 @@ Os serviços são definidos conforme o computador, os componentes e o resultado 
 
 Para conversar sobre seu PC, envie fotos do gabinete e conte o que gostaria de fazer. Endereço, entrega, retirada e prazo são combinados diretamente pelo WhatsApp.
 
-[Fale com a TechDetail pelo WhatsApp](https://wa.me/41988387117)
+[Fale com a TechDetail pelo WhatsApp](https://wa.me/5541988387117)
 
 Os preços apresentados no site são valores de referência. O orçamento final pode variar conforme o estado do computador e as necessidades do serviço.
 
 ## Sobre o site
 
-Este repositório contém o site institucional estático da TechDetail, feito com HTML, CSS e JavaScript, sem dependências de build.
+Este repositório contém o site institucional estático da TechDetail, feito com HTML, CSS e JavaScript, sem etapa de build. O visual atual é a Versão Street, inspirada em arte de rua e streetwear.
 
 - `index.html`: conteúdo e estrutura da página.
-- `style.css`: estilos e layout responsivo.
-- `script.js`: interações do comparador de organização de cabos e do menu móvel.
-- `assets/`: imagens, ícone e fontes usadas pelo site.
+- `css/`: `base.css` tem as cores, fontes e estilos comuns; os outros arquivos cuidam de cada parte da página.
+- `js/`: `mascote.js` desenha os gabinetes 3D; os outros arquivos cuidam das animações e interações de cada parte.
+- `assets/`: imagens e ícone usados pelo site.
+
+As fontes (Google Fonts) e a biblioteca Three.js (jsDelivr) são carregadas da internet. Sem elas, o site usa fontes comuns e um desenho simplificado do gabinete.
+
+`style.css`, `script.js` e `assets/fonts/` são da versão anterior e não são usados pela página atual.
+
+Para publicar, envie `index.html`, `css/`, `js/` e `assets/` para a hospedagem.
