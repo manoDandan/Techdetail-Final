@@ -41,19 +41,37 @@
     });
   }
 
+  /* ---- palco: o mascote grande abre com a rolagem; o mouse em cima abre um pouco mais ---- */
+  const palco = $('.palco');
+  if (palco) {
+    const grande = $('.mascote', palco);
+    let sobre = false, mx = -1, my = -1;
+    const abre = () => {
+      const r = palco.getBoundingClientRect(), curso = r.height - innerHeight;
+      const rolou = TD.reduzido || curso <= 0 ? 0 : Math.min(1, Math.max(0, -r.top / (curso * .75)));
+      const quanto = (TD.reduzido ? +sobre : Math.min(1, rolou + (sobre ? .25 : 0))).toFixed(3), humor = quanto > .35 ? 'surpreso' : 'tedio';
+      if (grande.dataset.explodir !== quanto) grande.dataset.explodir = quanto;
+      if (grande.dataset.humor !== humor) grande.dataset.humor = humor;
+    };
+    palco.addEventListener('pointermove', e => {
+      // rolar com o mouse parado tambem dispara pointermove: so conta se o cursor andou
+      if (e.pointerType !== 'mouse' || (e.clientX === mx && e.clientY === my)) return;
+      const primeira = mx < 0;
+      mx = e.clientX; my = e.clientY;
+      if (primeira && !e.movementX && !e.movementY) return;
+      const r = grande.getBoundingClientRect(), raio = Math.min(r.width, r.height) * .46;
+      sobre = Math.hypot(mx - (r.left + r.width / 2), my - (r.top + r.height / 2)) < raio;
+      abre();
+    });
+    palco.addEventListener('pointerleave', () => { sobre = false; abre(); });
+    addEventListener('scroll', abre, { passive: true });
+    addEventListener('resize', abre);
+    abre();
+  }
+
   /* ---- hero ---- */
   const hero = $('.hero');
   if (!hero) return;
-  const bicho = $('.hero-bicho .mascote', hero);
-  hero.querySelectorAll('[data-reacao]').forEach(a => {
-    const explode = a.dataset.reacao === 'explodir';
-    const liga = () => { bicho.dataset.humor = explode ? 'surpreso' : a.dataset.reacao; if (explode) bicho.dataset.explodir = '1'; };
-    const desliga = () => { bicho.dataset.humor = 'tedio'; bicho.dataset.explodir = '0'; };
-    a.addEventListener('pointerenter', liga);
-    a.addEventListener('pointerleave', desliga);
-    a.addEventListener('focus', () => { if (a.matches(':focus-visible')) liga(); });
-    a.addEventListener('blur', desliga);
-  });
 
   /* eco do título: estoura na entrada, abre perto do cursor e com o scroll, foge do cursor */
   const h1 = $('h1', hero);

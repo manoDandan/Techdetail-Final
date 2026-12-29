@@ -71,11 +71,14 @@ html:has(.mobile-menu[open]) { overflow: hidden; }
 /* ===== HERO ===== */
 .hero {
   --dobra: max(620px, calc(100svh - 36px));
-  position: relative; overflow-x: clip; display: grid; /* na vertical o cromo atravessa para o manifesto, sem corte reto */
+  position: relative; overflow-x: clip; display: grid;
   grid-template: minmax(var(--dobra), auto) auto / minmax(0, 4.4fr) minmax(0, 3.4fr) minmax(0, 4.2fr);
   padding: 0 var(--lado) clamp(48px, 6vw, 96px); background: var(--muro);
 }
-.hero-bicho { position: absolute; left: -17vw; top: -13svh; width: 74vw; height: calc(var(--dobra) * 1.36); }
+/* os dois empilhados em diagonal: roxo em cima, cromo embaixo e mais para dentro */
+.hero-bicho, .hero-espia { position: absolute; width: 26vw; height: calc(var(--dobra) * .44); }
+.hero-bicho { left: 3vw; top: calc(var(--dobra) * .15); }
+.hero-espia { z-index: 1; left: 20vw; top: calc(var(--dobra) * .5); }
 .hero-bicho .mascote, .hero-espia .mascote, .manifesto-bicho .mascote { width: 100%; height: 100%; }
 
 .hero-texto {
@@ -125,15 +128,17 @@ html:has(.mobile-menu[open]) { overflow: hidden; }
 }
 .hero-tira span:nth-child(2) { background: var(--rosa); rotate: 1.5deg; margin: -3px 0 0 34px; }
 .hero-tira span:nth-child(3) { background: var(--lima); rotate: -1deg; margin: -3px 0 0 10px; }
-.hero-espia { position: absolute; z-index: 1; right: -11vw; bottom: -13vw; width: 40vw; height: 40vw; }
 
-.js .hero-bicho { animation: hero-bicho 1s cubic-bezier(.2, 1.25, .4, 1) backwards; }
+.js .hero-bicho, .js .hero-espia { animation: hero-bicho 1s cubic-bezier(.2, 1.25, .4, 1) backwards; }
+.js .hero-espia { animation-delay: .12s; }
 @keyframes hero-bicho { from { transform: translateX(-60vw) rotate(-24deg); } }
 
 @media (max-width: 760px) {
-  .hero { display: flex; flex-direction: column; padding-bottom: 52vw; }
-  .hero-bicho { left: -30vw; top: -14px; width: 124vw; height: 112vw; }
-  .hero-texto { order: 1; align-self: stretch; padding-block: 74vw 0; }
+  .hero { display: flex; flex-direction: column; padding-bottom: 72px; }
+  .hero-bicho, .hero-espia { width: 46vw; height: 44vw; }
+  .hero-bicho { left: 5vw; top: 78px; }
+  .hero-espia { left: 45vw; top: calc(78px + 25vw); }
+  .hero-texto { order: 1; align-self: stretch; padding-block: calc(70px + 70vw) 0; }
   .hero-olho { position: relative; z-index: 1; padding: .3em .7em; background: var(--branco); border-radius: 8px; font-size: .92rem; rotate: 1.5deg; }
   .hero-intro { max-width: 14.5em; }
   .hero h1 { font-size: clamp(3rem, 17.4vw, 7.5rem); }
@@ -142,7 +147,6 @@ html:has(.mobile-menu[open]) { overflow: hidden; }
   .hero-credito { order: 3; align-self: flex-start; margin: -50px 0 0 16px; }
   .hero-legenda { order: 4; margin: 60px 0 0; }
   .hero-tira { order: 5; align-self: flex-start; margin: 26px 0 0; }
-  .hero-espia { width: 84vw; height: 84vw; right: -20vw; bottom: -34vw; }
 }
 
 /* notebook baixo: botões ainda dentro da primeira dobra */
@@ -156,6 +160,12 @@ html:has(.mobile-menu[open]) { overflow: hidden; }
   .hero-acoes { margin-top: .9em; }
   .hero-acoes .botao { min-height: 52px; }
 }
+
+/* ===== PALCO: o mascote grande fica preso no meio da tela e abre conforme a rolagem ===== */
+.palco { position: relative; height: 240svh; }
+.palco-tela { position: sticky; top: 0; height: 100svh; min-height: 480px; overflow: clip; }
+.palco .mascote { position: absolute; inset: 0; margin: auto; width: min(100vw, 130svh); height: 88%; }
+@media (prefers-reduced-motion: reduce) { .palco { height: auto; } .palco-tela { position: relative; } }
 
 /* ===== MANIFESTO ===== */
 .manifesto { position: relative; height: 300svh; }
@@ -186,6 +196,6 @@ html:has(.mobile-menu[open]) { overflow: hidden; }
   .manifesto-palco { position: relative; height: auto; padding-block: 40vw 34vw; }
   .manifesto-bicho { width: 34vw; height: 34vw; margin: 0; transform: none; }
   .manifesto-bicho--cromo { left: 2vw; top: 2vw; }
-  .manifesto-bicho--dourado { right: 34vw; top: 0; } /* a direita fica para o cromo que desce do hero */
+  .manifesto-bicho--dourado { right: 34vw; top: 0; }
   .manifesto-bicho--preto { left: 34vw; top: auto; bottom: 0; }
 }
