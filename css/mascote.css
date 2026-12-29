@@ -1,0 +1,13 @@
+/* So vale quando a secao nao define altura */
+:where(.mascote) { aspect-ratio: 4 / 5; }
+
+/* O canvas passa 16% da div em cada lado para a criatura girar sem ser cortada */
+.mascote > .mascote-tela {
+  position: absolute; left: -16%; top: -16%;
+  width: 132%; height: 132%; max-width: none;
+  opacity: 0; transition: opacity .35s;
+}
+.mascote.mascote-pronto > .mascote-tela { opacity: 1; }
+
+.mascote > .mascote-svg { position: absolute; inset: 0; }
+.mascote-svg > svg { width: 100%; height: 100%; max-width: none; }
