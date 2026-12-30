@@ -71,14 +71,16 @@ html:has(.mobile-menu[open]) { overflow: hidden; }
 /* ===== HERO ===== */
 .hero {
   --dobra: max(620px, calc(100svh - 36px));
+  --bicho: min(calc(var(--dobra) * .57), 31vw);
   position: relative; overflow-x: clip; display: grid;
   grid-template: minmax(var(--dobra), auto) auto / minmax(0, 4.4fr) minmax(0, 3.4fr) minmax(0, 4.2fr);
   padding: 0 var(--lado) clamp(48px, 6vw, 96px); background: var(--muro);
 }
-/* os dois empilhados em diagonal: roxo em cima, cromo embaixo e mais para dentro */
-.hero-bicho, .hero-espia { position: absolute; width: 26vw; height: calc(var(--dobra) * .44); }
-.hero-bicho { left: 3vw; top: calc(var(--dobra) * .15); }
-.hero-espia { z-index: 1; left: 20vw; top: calc(var(--dobra) * .5); }
+/* os dois empilhados em diagonal: branco em cima, cromo embaixo e mais para dentro; em tela larga, o cromo desvia da foto */
+.hero-bicho, .hero-espia { position: absolute; width: var(--bicho); height: var(--bicho); }
+.hero-bicho { left: 1vw; top: calc(var(--dobra) * .1); }
+.hero-bicho .mascote-tela { filter: drop-shadow(0 6px 10px rgb(20 17 28 / .22)); } /* solta o branco do fundo claro */
+.hero-espia { z-index: 1; left: max(25vw, 37vw - var(--bicho) * .4); top: min(calc(var(--dobra) * .985 - var(--bicho)), calc(var(--dobra) * .1 + var(--bicho) * .94)); }
 .hero-bicho .mascote, .hero-espia .mascote, .manifesto-bicho .mascote { width: 100%; height: 100%; }
 
 .hero-texto {
@@ -133,11 +135,23 @@ html:has(.mobile-menu[open]) { overflow: hidden; }
 .js .hero-espia { animation-delay: .12s; }
 @keyframes hero-bicho { from { transform: translateX(-60vw) rotate(-24deg); } }
 
+@media (min-width: 761px) and (max-width: 1200px) {
+  .hero-bicho { left: 0; }
+  .hero-espia { left: 15.5vw; }
+}
+/* tablet em pé: mascotes lado a lado em cima, texto embaixo */
+@media (min-width: 761px) and (max-width: 1120px) and (orientation: portrait) {
+  .hero { --bicho: min(calc(var(--dobra) * .37), 44vw); }
+  .hero-bicho { left: 3vw; top: 80px; }
+  .hero-espia { left: 48vw; top: 94px; }
+  .hero-texto { align-self: end; padding-top: calc(100px + var(--bicho)); }
+}
+
 @media (max-width: 760px) {
   .hero { display: flex; flex-direction: column; padding-bottom: 72px; }
-  .hero-bicho, .hero-espia { width: 46vw; height: 44vw; }
-  .hero-bicho { left: 5vw; top: 78px; }
-  .hero-espia { left: 45vw; top: calc(78px + 25vw); }
+  .hero-bicho, .hero-espia { width: 50vw; height: 54vw; }
+  .hero-bicho { left: 0; top: 72px; }
+  .hero-espia { left: 47vw; top: calc(70px + 14vw); }
   .hero-texto { order: 1; align-self: stretch; padding-block: calc(70px + 70vw) 0; }
   .hero-olho { position: relative; z-index: 1; padding: .3em .7em; background: var(--branco); border-radius: 8px; font-size: .92rem; rotate: 1.5deg; }
   .hero-intro { max-width: 14.5em; }
@@ -167,35 +181,28 @@ html:has(.mobile-menu[open]) { overflow: hidden; }
 .palco .mascote { position: absolute; inset: 0; margin: auto; width: min(100vw, 130svh); height: 88%; }
 @media (prefers-reduced-motion: reduce) { .palco { height: auto; } .palco-tela { position: relative; } }
 
-/* ===== MANIFESTO ===== */
-.manifesto { position: relative; height: 300svh; }
-.manifesto-palco { position: sticky; top: 0; height: 100svh; min-height: 560px; overflow: clip; display: grid; place-items: center; }
-.manifesto-texto { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; text-align: center; padding-top: 60px; }
-.manifesto h2 {
-  margin-top: .22em; font: 400 clamp(2.7rem, min(7.6vw, 15svh), 9rem)/.97 var(--f-bolha); letter-spacing: -.025em; text-transform: lowercase; text-wrap: balance;
-  -webkit-text-stroke: .1em var(--muro); paint-order: stroke fill; /* borda de corte: segura a leitura sobre o dourado */
-}
+/* ===== MANIFESTO: três bichos de tamanhos diferentes em volta, texto livre no meio ===== */
+.manifesto { --u: min(1vw, 1.75svh); position: relative; }
+.manifesto-palco { position: relative; min-height: max(560px, 100svh); overflow: clip; display: grid; place-items: center; }
+.manifesto-texto { position: relative; z-index: 1; width: 40vw; padding: 60px 0; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.manifesto h2 { margin-top: .22em; font: 400 clamp(2.5rem, calc(var(--u) * 5.8), 9rem)/.97 var(--f-bolha); letter-spacing: -.025em; text-transform: lowercase; text-wrap: balance; }
 .manifesto h2 em { white-space: nowrap; }
 .manifesto-corpo { margin-top: 1.7em; max-width: 35em; text-wrap: pretty; }
-.manifesto-bicho { position: absolute; top: 50%; width: 50vw; height: 50vw; margin-top: -25vw; will-change: transform; }
-/* cada bicho cruza o centro num --p diferente e todos já saíram quando --p chega a .67 */
-.manifesto-bicho--cromo { z-index: 2; left: 30vw; transform: translateY(calc((.27 - var(--p, .5)) * 330svh)) rotate(calc(var(--p, .5) * 40deg - 10deg)); }
-.manifesto-bicho--dourado { right: -11vw; transform: translateY(calc((.41 - var(--p, .5)) * 450svh)) rotate(calc(var(--p, .5) * -50deg + 20deg)); }
-.manifesto-bicho--preto { z-index: 2; left: -13vw; width: 58vw; height: 58vw; margin-top: -29vw; transform: translateY(calc((.48 - var(--p, .5)) * 640svh)) rotate(calc(var(--p, .5) * 60deg - 30deg)); }
+/* --t: tamanho | --d: quanto desliza com a rolagem */
+.manifesto-bicho { position: absolute; width: var(--t); height: var(--t); transform: translateY(calc((.5 - var(--p, .5)) * var(--d))); will-change: transform; }
+.manifesto-bicho--preto { --t: calc(var(--u) * 43); --d: 16svh; left: calc(var(--u) * -10); bottom: calc(var(--u) * -1); }
+.manifesto-bicho--dourado { --t: calc(var(--u) * 34); --d: 8svh; right: calc(var(--u) * -6); top: calc(var(--u) * 1); }
+.manifesto-bicho--cromo { --t: calc(var(--u) * 23); --d: 14svh; right: calc(var(--u) * 3); bottom: calc(var(--u) * 1); }
 
-@media (max-width: 760px) {
-  .manifesto h2 { font-size: clamp(2.5rem, 13vw, 5.5rem); }
+/* tela em pé: dois em cima, texto, o maior embaixo */
+@media (max-width: 760px), (orientation: portrait) {
+  .manifesto { --u: 1vw; }
+  .manifesto-palco { padding-block: 92vw 106vw; }
+  .manifesto-texto { width: auto; padding: 0 var(--lado); }
+  .manifesto h2 { font-size: clamp(2.5rem, 12vw, 8rem); }
   .manifesto h2 br { display: none; }
-  .manifesto-bicho { width: 96vw; height: 96vw; margin-top: -48vw; }
-  .manifesto-bicho--cromo { left: 24vw; }
-  .manifesto-bicho--dourado { right: -34vw; }
-  .manifesto-bicho--preto { left: -36vw; width: 108vw; height: 108vw; margin-top: -54vw; }
+  .manifesto-bicho--dourado { --t: 74vw; --d: 6vw; left: -14vw; right: auto; top: 4vw; }
+  .manifesto-bicho--cromo { --t: 46vw; --d: 12vw; right: -2vw; top: 40vw; bottom: auto; }
+  .manifesto-bicho--preto { --t: 100vw; --d: 8vw; left: -10vw; bottom: 0; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .manifesto { height: auto; }
-  .manifesto-palco { position: relative; height: auto; padding-block: 40vw 34vw; }
-  .manifesto-bicho { width: 34vw; height: 34vw; margin: 0; transform: none; }
-  .manifesto-bicho--cromo { left: 2vw; top: 2vw; }
-  .manifesto-bicho--dourado { right: 34vw; top: 0; }
-  .manifesto-bicho--preto { left: 34vw; top: auto; bottom: 0; }
-}
+@media (prefers-reduced-motion: reduce) { .manifesto-bicho { transform: none; } }

@@ -13,9 +13,10 @@
   // rx, ry: tamanho do olho | th, ts: palpebra de cima (altura, inclinacao; + = fecha perto do nariz)
   // lh, lc: palpebra de baixo (altura, curvatura) | px, py: pupila | as: assimetria entre os olhos
   const HUMORES = {
-    tedio:       { rx: .345, ry: .46, th: .06, ts: -.14, lh: -.60, lc: 0,   px: .14,  py: .42, as: .03, cy: .13 },
-    desconfiado: { rx: .35,  ry: .42, th: .09, ts: .32,  lh: -.19, lc: 0,   px: .12,  py: .38, as: .11, cy: .03 },
+    tedio:       { rx: .33,  ry: .42, th: .17, ts: -.10, lh: -.60, lc: 0,   px: .15,  py: .21, as: 0,   cy: .13 },
+    desconfiado: { rx: .33,  ry: .40, th: .15, ts: .26,  lh: -.30, lc: 0,   px: .14,  py: .19, as: .05, cy: .03 },
     feliz:       { rx: .34,  ry: .40, th: .60, ts: 0,    lh: .13,  lc: 2.3, px: .001, py: .001, as: 0,  cy: -.08 },
+    normal:      { rx: .34,  ry: .42, th: .60, ts: 0,    lh: -.60, lc: 0,   px: .12,  py: .15, as: 0,   cy: .03 },
     surpreso:    { rx: .36,  ry: .47, th: .70, ts: 0,    lh: -.70, lc: 0,   px: .14,  py: .19, as: 0,   cy: .02 },
     bravo:       { rx: .35,  ry: .45, th: .08, ts: .80,  lh: -.60, lc: 0,   px: .13,  py: .40, as: 0,   cy: .1 }
   };
@@ -103,6 +104,13 @@
     c.salto += c.pulo * passo;
   }
 
+  // Altura e meia-altura da pupila: fica no meio da parte aberta do olho e nunca passa dela.
+  function pupila(h, i, olharY) {
+    const topo = Math.min(h.ry, h.th + i * h.as), base = Math.max(-h.ry, h.lh);
+    const semi = Math.max(.05, (topo - base) / 2), py = Math.min(h.py, semi * .78);
+    return [(topo + base) / 2 + olharY * Math.max(0, semi - py) * .8, py];
+  }
+
   function areaNaTela(r) {
     return Math.max(0, Math.min(r.right, innerWidth) - Math.max(r.left, 0)) * Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0));
   }
@@ -154,7 +162,7 @@
   let idSvg = 0;
   const CORES_SVG = {
     transparente: ['#e4eaf4', '#aab6cc', '#ffd21a'], preto: ['#24222c', '#0c0b10', '#3a3745'],
-    cromo: ['#eef1f5', '#7f8794', '#c3cad4'], dourado: ['#f3d98d', '#8a6420', '#d6ac4c'], roxo: ['#9a62ff', '#4a14ab', '#7433e6']
+    cromo: ['#eef1f5', '#7f8794', '#c3cad4'], dourado: ['#f3d98d', '#8a6420', '#d6ac4c'], roxo: ['#ffffff', '#c9d0dc', '#f4f6fa']
   };
   function usarSvg(c) {
     if (c.svg) return;
@@ -182,16 +190,17 @@
     pintarSvg(c);
   }
   function pintarSvg(c) {
-    const h = c.h, R = 68, [cor, pup] = OLHOS[c.cor], ab = 1 - .92 * c.fecha, L = .5;
+    const h = c.h, R = 68, [cor, pup] = OLHOS[c.cor], ab = 1 - .86 * c.fecha, L = .5;
     const por = (e, a) => { for (const k in a) e.setAttribute(k, a[k]); };
     [-1, 1].forEach((s, i) => {
       const x = 120 + (s * .375 + c.olhar[0] * .15) * R, y = 136 - (h.cy + c.olhar[1] * .15) * R;
+      const [py, pry] = pupila(h, i, c.olhar[1]);
       const topo = v => y - (h.th + i * h.as + h.ts * v * s) * R * ab, base = v => y - (h.lh - h.lc * v * v) * R * ab;
       let d = `M${x - L * R} ${topo(-L)}L${x + L * R} ${topo(L)}`;
       for (let v = L; v >= -L - .01; v -= .1) d += `L${x + v * R} ${base(v)}`;
       c.clips[i].setAttribute('d', d + 'Z');
       por(c.elipses[i * 2], { cx: x, cy: y, rx: h.rx * R, ry: h.ry * R * ab, fill: cor });
-      por(c.elipses[i * 2 + 1], { cx: x + c.olhar[0] * .13 * R, cy: y - c.olhar[1] * .13 * R, rx: h.px * R, ry: h.py * R * ab, fill: pup });
+      por(c.elipses[i * 2 + 1], { cx: x + c.olhar[0] * .12 * R, cy: y - py * R * ab, rx: h.px * R, ry: pry * R * ab, fill: pup });
     });
   }
   function desistir(erro) {
@@ -287,14 +296,14 @@
         float smax(float a, float b, float k){ float h = max(k - abs(a - b), 0.) / k; return max(a, b) + h * h * k * .25; }
         vec4 olho(vec4 o, vec4 l, vec4 u){
           vec2 p = vTela - o.xy; float c = cos(uR), s = sin(uR); p = mat2(c, -s, s, c) * p;
-          float d = elipse(p, o.zw);
-          d = smax(d, p.y - (l.x + l.y * p.x), .05);
-          d = smax(d, (l.z - l.w * p.x * p.x) - p.y, .05);
-          float e = max(fwidth(d), .0005);
-          float dp = elipse(p - u.xy, u.zw), ep = max(fwidth(dp), .0005);
+          float d = elipse(p, o.zw), k = clamp(o.w * .3, .008, .1);
+          d = smax(d, p.y - (l.x + l.y * p.x), k);
+          d = smax(d, (l.z - l.w * p.x * p.x) - p.y, k);
+          float e = clamp(fwidth(d), .0005, .06);
+          float dp = elipse(p - u.xy, u.zw), ep = clamp(fwidth(dp), .0005, .06);
           return vec4(mix(uCor, uPup, 1. - smoothstep(-ep, ep, dp)), 1. - smoothstep(-e, e, d)); }`)
         .replace('#include <opaque_fragment>', `
-          for (int i = 0; i < 2; i++) { vec4 k = olho(uO[i], uP[i], uU[i]); outgoingLight = mix(outgoingLight, k.rgb + outgoingLight * .16, k.a); }
+          for (int i = 0; i < 2; i++) { vec4 k = olho(uO[i], uP[i], uU[i]); outgoingLight = mix(outgoingLight, k.rgb + outgoingLight * .06, k.a); }
           #include <opaque_fragment>`);
     };
 
@@ -335,7 +344,7 @@
       vidro: materialVidro(),
       preto: fis({ color: 0x0c0c10, roughness: .46, clearcoat: .22, clearcoatRoughness: .38 }),
       cromo: metal(0xf4f6fa, .045), dourado: metal(0xf7ca78, .085),
-      roxo: fis({ color: 0x6420dc, roughness: .32, clearcoat: 1, clearcoatRoughness: .05 }),
+      roxo: fis({ color: 0xffffff, roughness: .08 }), // branco brilhante; com clearcoat, a silhueta sai pontilhada de escuro
       grafite: std({ color: 0x17171d, roughness: .42 }), borracha: std({ color: 0x0b0b0e, roughness: .75 }),
       fundoFan: std({ color: 0x050507, roughness: .6 }),
       ouro: metal(0xffc64a, .2), aco: metal(0xd9dee6, .16),
@@ -534,12 +543,12 @@
       const prop = l / a, meia = Math.max(1.78 + .5 * e, (1.6 + .75 * e) / prop);
       camera.aspect = prop; camera.position.z = meia * (1 + 2 * SOBRA) / TAN + .5; camera.updateProjectionMatrix();
 
-      const h = c.h, g = c.olhar, ab = 1 - .93 * c.fecha;
+      const h = c.h, g = c.olhar, ab = 1 - .86 * c.fecha;
       for (let i = 0; i < 2; i++) {
-        const s = i ? 1 : -1, longe = 1 - .3 * Math.max(0, s * g[0]);
+        const s = i ? 1 : -1, longe = 1 - .3 * Math.max(0, s * g[0]), [py, pry] = pupila(h, i, g[1]);
         uOlhos.uO.value[i].set(s * .375 + g[0] * .16, h.cy + g[1] * .15, h.rx * longe, h.ry * ab);
         uOlhos.uP.value[i].set((h.th + i * h.as) * ab, h.ts * s * ab, h.lh * ab, h.lc * ab);
-        uOlhos.uU.value[i].set(g[0] * .13, g[1] * .13, h.px * longe, Math.max(.001, h.py * ab));
+        uOlhos.uU.value[i].set(g[0] * .12, py * ab, h.px * longe, Math.max(.001, pry * ab));
       }
       uOlhos.uR.value = g[0] * .16;
       uOlhos.uCor.value.set(OLHOS[c.cor][0]); uOlhos.uPup.value.set(OLHOS[c.cor][1]);
